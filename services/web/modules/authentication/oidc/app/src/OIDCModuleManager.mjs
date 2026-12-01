@@ -14,6 +14,7 @@ const OIDCModuleManager = {
       providerId: providerId,
       identityServiceName: process.env.OVERLEAF_OIDC_IDENTITY_SERVICE_NAME || `Log in with ${Settings.oauthProviders[providerId].name}`,
       attUserId: process.env.OVERLEAF_OIDC_USER_ID_FIELD || 'id',
+      attUsername: process.env.OVERLEAF_OIDC_USERNAME_FIELD || 'preferred_username',
       attAdmin: process.env.OVERLEAF_OIDC_IS_ADMIN_FIELD,
       valAdmin: process.env.OVERLEAF_OIDC_IS_ADMIN_FIELD_VALUE,
       updateUserDetailsOnLogin: boolFromEnv(process.env.OVERLEAF_OIDC_UPDATE_USER_DETAILS_ON_LOGIN),

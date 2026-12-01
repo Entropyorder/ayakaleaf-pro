@@ -24,6 +24,9 @@ const refProviderSettingsSchema = {
 export const UserSchema = new Schema(
   {
     email: { type: String, default: '', maxlength: MAX_EMAIL_LENGTH },
+    // Stable human username, unique via migration index. Kept separate from
+    // the required email field so external identities remain on SSO sub.
+    username: { type: String, maxlength: MAX_NAME_LENGTH },
     emails: [
       {
         email: { type: String, default: '', maxlength: MAX_EMAIL_LENGTH },

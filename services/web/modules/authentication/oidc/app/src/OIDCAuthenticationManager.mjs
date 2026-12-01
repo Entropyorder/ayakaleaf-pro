@@ -15,6 +15,7 @@ const OIDCAuthenticationManager = {
   async findOrCreateUser(profile, auditLog) {
     const {
       attUserId,
+      attUsername,
       attAdmin,
       valAdmin,
       updateUserDetailsOnLogin,
@@ -26,6 +27,10 @@ const OIDCAuthenticationManager = {
     const oidcUserId = (attUserId === 'email') ? profile.emails[0].value : profile[attUserId]
     const firstName = profile.name?.givenName || ""
     const lastName  = profile.name?.familyName || ""
+    const rawUsername = profile[attUsername] ?? profile._json?.[attUsername] ?? profile.username
+    const username = (typeof rawUsername === 'string' && rawUsername.trim())
+      ? rawUsername.trim().slice(0, 255)
+      : email.split('@')[0]
     let isAdmin = false
     if (attAdmin && valAdmin) {
       if (attAdmin === 'email') {
@@ -67,6 +72,7 @@ const OIDCAuthenticationManager = {
         user = await UserCreator.promises.createNewUser(
           {
             email: email,
+            username: username,
             first_name: firstName,
             last_name: lastName,
             isAdmin: isAdmin,
@@ -96,6 +102,16 @@ const OIDCAuthenticationManager = {
 
     const before = accountBeforeLogin(user)
     let userDetails = updateUserDetailsOnLogin ? { first_name : firstName, last_name: lastName } : {}
+    // Backfill usernames for accounts created before the field existed, and
+    // keep them unique. Existing valid usernames are not renamed on every login.
+    if (!user.username || updateUserDetailsOnLogin) {
+      let candidate = username
+      const conflict = await User.findOne(
+        { username: candidate, _id: { $ne: user._id } }, { _id: 1 }
+      ).exec()
+      if (conflict) candidate = `${candidate}-${String(user._id).slice(-6)}`
+      userDetails.username = candidate
+    }
     if (attAdmin && valAdmin) {
       user.isAdmin = isAdmin
       userDetails.isAdmin = isAdmin
