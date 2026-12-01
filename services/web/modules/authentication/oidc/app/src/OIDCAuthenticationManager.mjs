@@ -24,7 +24,10 @@ const OIDCAuthenticationManager = {
     // Lowercase like LDAP and SAML; the OIDC id and the admin match keep the
     // email as sent, so existing links and settings still match
     const email = profile.emails[0].value.toLowerCase()
-    const oidcUserId = (attUserId === 'email') ? profile.emails[0].value : profile[attUserId]
+    const rawUserId = (attUserId === 'email')
+      ? profile.emails[0].value
+      : (profile[attUserId] ?? profile._json?.[attUserId] ?? profile.username ?? email.split('@')[0])
+    const oidcUserId = String(rawUserId)
     const firstName = profile.name?.givenName || ""
     const lastName  = profile.name?.familyName || ""
     const rawUsername = profile[attUsername] ?? profile._json?.[attUsername] ?? profile.username
@@ -132,7 +135,10 @@ const OIDCAuthenticationManager = {
       attUserId,
       providerId,
     } = Settings.oidc
-    const oidcUserId = (attUserId === 'email') ? profile.emails[0].value : profile[attUserId]
+    const rawUserId = (attUserId === 'email')
+      ? profile.emails[0].value
+      : (profile[attUserId] ?? profile._json?.[attUserId] ?? profile.username ?? profile.emails[0].value.split('@')[0])
+    const oidcUserId = String(rawUserId)
     const oidcUserData = null // Possibly it can be used later
     await ThirdPartyIdentityManager.promises.link(userId, providerId, oidcUserId, oidcUserData, auditLog)
   },
