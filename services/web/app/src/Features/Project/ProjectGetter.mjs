@@ -10,6 +10,8 @@ import CollaboratorsGetter from '../Collaborators/CollaboratorsGetter.mjs'
 
 const { normalizeQuery } = Mongo
 
+const SHARED_PROJECT_ACCESS = (process.env.ENTRO_ALL_PROJECTS_ACCESS || '').toLowerCase()
+
 const ProjectGetter = {
   async getProject(projectId, projection = {}) {
     if (projectId == null) {
@@ -89,6 +91,14 @@ const ProjectGetter = {
       tokenReadAndWrite: projects.tokenReadAndWrite || [],
       tokenReadOnly: projects.tokenReadOnly || [],
       review: projects.review || [],
+    }
+
+    // Entro: expose every project to every logged-in member.
+    if (SHARED_PROJECT_ACCESS === 'readwrite' || SHARED_PROJECT_ACCESS === 'read') {
+      const allProjects = await Project.find({}, fields).exec()
+      const bucket =
+        SHARED_PROJECT_ACCESS === 'readwrite' ? 'readAndWrite' : 'readOnly'
+      result[bucket] = (result[bucket] || []).concat(allProjects)
     }
 
     // Remove duplicate projects. The order of result values is determined by the order they occur.

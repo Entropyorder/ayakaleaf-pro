@@ -15,6 +15,10 @@ import Settings from '@overleaf/settings'
 import ChatApiHandler from '../Chat/ChatApiHandler.mjs'
 
 const { hasAdminAccess, getAdminCapabilities } = AdminAuthorizationHelper
+
+// Entro: company-wide read-only/read-write access to every project.
+// Set ENTRO_ALL_PROJECTS_ACCESS=read or readwrite to enable.
+const SHARED_PROJECT_ACCESS = (process.env.ENTRO_ALL_PROJECTS_ACCESS || '').toLowerCase()
 const { ObjectId } = mongodb
 
 function isRestrictedUser(
@@ -188,6 +192,13 @@ async function getPrivilegeLevelForProjectWithUser(
   }
 
   if (adminReadOnly) {
+    return PrivilegeLevels.READ_ONLY
+  }
+
+  if (SHARED_PROJECT_ACCESS === 'readwrite') {
+    return PrivilegeLevels.READ_AND_WRITE
+  }
+  if (SHARED_PROJECT_ACCESS === 'read') {
     return PrivilegeLevels.READ_ONLY
   }
 
